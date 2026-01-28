@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Markdown 修复神器</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            width: 800px;
+            max-width: 90%;
+            height: 80vh;
+            display: flex;
+            flex-direction: column;
+        }
+        h2 { margin-top: 0; color: #333; }
+        .controls {
+            margin-bottom: 1rem;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        textarea {
+            flex: 1;
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            box-sizing: border-box; /* 关键：防止溢出 */
+            transition: border-color 0.3s;
+        }
+        textarea:focus { border-color: #4CAF50; }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .btn-fix { background-color: #4CAF50; color: white; }
+        .btn-fix:hover { background-color: #45a049; }
+        .btn-clear { background-color: #e0e0e0; color: #333; }
+        .btn-clear:hover { background-color: #d5d5d5; }
+        .status {
+            margin-left: auto;
+            color: #888;
+            font-size: 0.9rem;
+            transition: opacity 0.5s;
+        }
+        .status.success { color: #2e7d32; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Gemini MD 格式修复器</h2>
+    <div class="controls">
+        <button class="btn-fix" onclick="fixAndCopy()">⚡ 修复并复制 (Ctrl+Enter)</button>
+        <button class="btn-clear" onclick="clearText()">清空</button>
+        <span id="status" class="status">等待输入...</span>
+    </div>
+    <textarea id="inputText" placeholder="请将 Gemini 的回复粘贴到这里..."></textarea>
+</div>
+
+<script>
+    const textarea = document.getElementById('inputText');
+    const statusLabel = document.getElementById('status');
+
+    // 核心修复逻辑
+    function processText(content) {
+        // JS 的正则替换与 Python 略有不同，需要加 'g' 标记表示全局替换
+        // 1. 处理前面的空格: 查找 [非空] 紧接 [**“]
+        content = content.replace(/([^\s])(\*\*“)/g, '$1 $2');
+        
+        // 2. 处理后面的空格: 查找 [”**] 紧接 [非空]
+        content = content.replace(/(”\*\*)([^\s])/g, '$1 $2');
+        
+        return content;
+    }
+
+    async function fixAndCopy() {
+        const originalText = textarea.value;
+        if (!originalText.trim()) {
+            showStatus("⚠️ 内容为空", false);
+            return;
+        }
+
+        const fixedText = processText(originalText);
+        textarea.value = fixedText;
+
+        try {
+            // 写入剪贴板
+            await navigator.clipboard.writeText(fixedText);
+            showStatus("✅ 已修复并复制成功！", true);
+        } catch (err) {
+            showStatus("❌ 复制失败，请手动复制", false);
+            console.error(err);
+        }
+    }
+
+    function clearText() {
+        textarea.value = '';
+        textarea.focus();
+        showStatus("已清空", false);
+    }
+
+    function showStatus(text, isSuccess) {
+        statusLabel.textContent = text;
+        statusLabel.className = 'status' + (isSuccess ? ' success' : '');
+        
+        if (isSuccess) {
+            setTimeout(() => {
+                statusLabel.textContent = '就绪';
+                statusLabel.className = 'status';
+            }, 2000);
+        }
+    }
+
+    // 绑定快捷键 Ctrl + Enter
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'Enter') {
+            fixAndCopy();
+        }
+    });
+
+    // 自动聚焦
+    textarea.focus();
+</script>
+
+</body>
+</html>
